@@ -8,15 +8,19 @@ import (
 
 	"github.com/deployagram/deployagram-go-dontforget-gotest-proxy-sarama-demo/dontforget"
 	"github.com/deployagram/deployagram-go-dontforget-gotest-proxy-sarama-demo/internal/registry"
+	"github.com/IBM/sarama"
+	"github.com/deployagram/deployagram-go/core"
+	"github.com/deployagram/deployagram-go/gotest"
+	kafkasarama "github.com/deployagram/deployagram-go/kafka-sarama"
 	"github.com/stretchr/testify/require"
 )
 
 func TestSuggestionProcessing(t *testing.T) {
 	t.Run("messageIsProcessed", func(t *testing.T) {
 		emailer := startEmailerDouble(t)
-		
+		_ = gotest.Setup(t, gotest.Config{Name: "SuggestionProcessingTest", ProxyConfig: core.Route("DontForget", "ORG_ctm_01m2zttafctbr81r36aem7z8qw:Emailer", "Emailer/email", fmt.Sprintf("http://host.docker.internal:%d%s", emailer.Port(), dontforget.EmailPath))})
 		topic := givenUniqueTopic(t)
-		givenApplicationIsRunning(t, topic, emailer.URL())
+		givenApplicationIsRunning(t, topic, gotest.Environment().ProxyURL)
 
 		whenMessageArrivesOnKafka(t, topic)
 
@@ -32,7 +36,9 @@ func givenApplicationIsRunning(t *testing.T, topic, emailerURL string) {
 		Group:    consumerGroup,
 		Registry: schemaRegistry(),
 		Mailer:   dontforget.NewEmailerClient(emailerURL),
-		
+		WrapHandler: func(h sarama.ConsumerGroupHandler) sarama.ConsumerGroupHandler {
+			return kafkasarama.NewHandler(h, gotest.Environment().Logger, "DontForget")
+		},
 	})
 	require.NoError(t, err)
 	t.Cleanup(app.Stop)

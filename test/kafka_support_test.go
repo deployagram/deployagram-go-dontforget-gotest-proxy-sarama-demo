@@ -1,8 +1,6 @@
 package dontforget_test
 
 import (
-	"encoding/hex"
-	"crypto/rand"
 	"context"
 	"testing"
 	"time"
@@ -14,10 +12,7 @@ import (
 // givenUniqueTopic creates a topic of its own for the test, and returns its name.
 func givenUniqueTopic(t *testing.T) string {
 	t.Helper()
-	raw := make([]byte, 4)
-	_, err := rand.Read(raw)
-	require.NoError(t, err)
-	topic := topicBase + "-" + hex.EncodeToString(raw)
+	topic := topicBase
 	admin, err := sarama.NewClusterAdmin(brokers, sarama.NewConfig())
 	require.NoError(t, err)
 	defer admin.Close()
